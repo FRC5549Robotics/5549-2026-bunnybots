@@ -14,6 +14,11 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.subsystems.elevator;
 import frc.robot.subsystems.groundIntake;
 import frc.robot.subsystems.EndEffector;
+import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.generated.TunerConstants;
+import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
+
+import static edu.wpi.first.units.Units.MetersPerSecond;
 
 import java.time.Instant;
 
@@ -32,10 +37,15 @@ public class RobotContainer {
   private final elevator m_elevator = new elevator();
   private final groundIntake m_groundIntake = new groundIntake();
   private final EndEffector m_endEffector = new EndEffector();
+  private final CommandSwerveDrivetrain drivetrain = new CommandSwerveDrivetrain();
   // Replace with CommandPS4Controller or CommandJoystick if needed
-  private final CommandXboxController m_driverController =
+  private final CommandXboxController m_driver =
       new CommandXboxController(OperatorConstants.kDriverControllerPort);
   private final CommandXboxController m_operatorController = new CommandXboxController(OperatorConstants.kOperatorControllerPort);
+
+  private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
+  private double MaxAngularRate = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
+
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
     // Configure the trigger bindings
@@ -110,7 +120,24 @@ public class RobotContainer {
     // Right trigger : End Effector Outake
     m_operatorController.rightTrigger(OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_endEffector::outake)).onFalse(new InstantCommand(m_endEffector::off));
     
-    
+    m_driver.back().and(m_driver.y()).whileTrue(drivetrain.sysIdDynamic(Direction.kForward));
+    m_driver.back().and(m_driver.x()).whileTrue(drivetrain.sysIdDynamic(Direction.kReverse));
+    m_driver.start().and(m_driver.y()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kForward));
+    m_driver.start().and(m_driver.x()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kReverse));
+
+    // Driver Controller Binding  s
+
+    // Note that X is defined as forward according to WPILib convention,
+        // and Y is defined as to the left according to WPILib convention.
+        drivetrain.setDefaultCommand(
+            // Drivetrain will execute this command periodically
+            drivetrain.applyRequest(() ->
+                drive.withVelocityX(-m_driver.getLeftY() * MaxSpeed) // Drive forward with negative Y (forward)
+                    .withVelocityY(-m_driver.getLeftX() * MaxSpeed) // Drive left with negative X (left)
+                    .withRotationalRate(-m_driver.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
+            )
+        );
+    // Left joystick : Drive Backward
   }
 
   /**

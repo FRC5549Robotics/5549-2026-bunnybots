@@ -6,6 +6,8 @@ package frc.robot;
 
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.commands.Autos;
+import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.RunCommand;
@@ -17,6 +19,8 @@ import frc.robot.subsystems.EndEffector;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.generated.TunerConstants;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import static edu.wpi.first.units.Units.MetersPerSecond;
 
@@ -24,6 +28,8 @@ import java.time.Instant;
 
 import com.fasterxml.jackson.databind.util.Named;
 import com.pathplanner.lib.auto.NamedCommands;
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.commands.PathPlannerAuto;
 
 
 /**
@@ -37,7 +43,7 @@ public class RobotContainer {
   private final elevator m_elevator = new elevator();
   private final groundIntake m_groundIntake = new groundIntake();
   private final EndEffector m_endEffector = new EndEffector();
-  private final CommandSwerveDrivetrain drivetrain = new CommandSwerveDrivetrain();
+  public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
   // Replace with CommandPS4Controller or CommandJoystick if needed
   private final CommandXboxController m_driver =
       new CommandXboxController(OperatorConstants.kDriverControllerPort);
@@ -45,6 +51,11 @@ public class RobotContainer {
 
   private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
   private double MaxAngularRate = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
+  private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
+    .withDeadband(MaxSpeed * 0.1)
+    .withRotationalDeadband(MaxAngularRate * 0.1)
+    .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
+  private SendableChooser<Command> autoChooser;
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
@@ -54,14 +65,33 @@ public class RobotContainer {
     NamedCommands.registerCommand("Level1", new InstantCommand(m_elevator::level1));
     NamedCommands.registerCommand("Level2", new InstantCommand(m_elevator::level2));
     NamedCommands.registerCommand("Level3", new InstantCommand(m_elevator::level3));
-    NamedCommands.registerCommand("LevelIntake", new InstantCommand(m_elevator::levelIntake));
+    //NamedCommands.registerCommand("LevelIntake", new InstantCommand(m_elevator::levelIntake));
     NamedCommands.registerCommand("IntakeEE", new InstantCommand(m_endEffector::intake));
     NamedCommands.registerCommand("OuttakeEE", new InstantCommand(m_endEffector::outake));
     NamedCommands.registerCommand("PivotUp", new InstantCommand(m_groundIntake::PivotUp));
     NamedCommands.registerCommand("PivotDown", new InstantCommand(m_groundIntake::PivotDown));
-    NamedCommands.registerCommand("OvenPosition", new InstantCommand(m_groundIntake::GoToOven));
+    // NamedCommands.registerCommand("OvenPosition", new InstantCommand(m_groundIntake::GoToOven));
     NamedCommands.registerCommand("IntakeG", new InstantCommand(m_groundIntake::Intake));
+    //NamedCommands.registerCommand("wait", new InstantCommand(drivetrain::stopDriving));
 
+    SendableChooser<Boolean> flipChooser = new SendableChooser<>();
+        flipChooser.setDefaultOption("Not Flipped", false);
+        flipChooser.addOption("Flipped", true);
+        SmartDashboard.putData("Flip Chooser", flipChooser);
+
+        flipChooser.onChange((Boolean flip) -> {
+        autoChooser = AutoBuilder.buildAutoChooserWithOptionsModifier(
+                autoStream -> autoStream.map(auto -> new PathPlannerAuto(auto.getName(), flip))
+            );
+            SmartDashboard.putData("Auto Chooser", autoChooser);
+        });
+
+        autoChooser = AutoBuilder.buildAutoChooserWithOptionsModifier(
+            autoStream -> autoStream.map(
+                auto -> new PathPlannerAuto(auto.getName(), flipChooser.getSelected())
+            )
+        );
+        SmartDashboard.putData("Auto Chooser", autoChooser);
 
 
 
@@ -88,37 +118,44 @@ public class RobotContainer {
 
     // This is moving the elevator
     // Right joystick : Elevator Up
-    m_operatorController.axisGreaterThan(5, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goUp)).onFalse(new InstantCommand(m_elevator::stop));
-    // Right joystick : Elevator Down
-    m_operatorController.axisLessThan(5, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goDown)).onFalse(new InstantCommand(m_elevator::stop));
+    m_operatorController.axisGreaterThan(5, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goDown)).onFalse(new InstantCommand(m_elevator::stop));
+    // // Right joystick : Elevator Down
+    m_operatorController.axisLessThan(5, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goUp)).onFalse(new InstantCommand(m_elevator::stop));
 
     // This is moving the elevator
-    // Button-A : Elevator Level 1
-    m_operatorController.button(0).onTrue(new InstantCommand(m_elevator::level1)).onFalse(new InstantCommand(m_elevator::stop));
-    // Button-B : Elevator Level 2
-    m_operatorController.button(1).onTrue(new InstantCommand(m_elevator::level2)).onFalse(new InstantCommand(m_elevator::stop));
-    // Button-X : Elevator Level 3
-    m_operatorController.button(2).onTrue(new InstantCommand(m_elevator::level3)).onFalse(new InstantCommand(m_elevator::stop));
-    // Button-Y : Elevator Intake
-    m_operatorController.button(3).onTrue(new InstantCommand(m_elevator::levelIntake)).onFalse(new InstantCommand(m_elevator::stop));
+// Button A - Level 1
+m_operatorController.button(1)
+    .whileTrue(new RunCommand(m_elevator::level1, m_elevator))
+    .onFalse(new InstantCommand(m_elevator::stop, m_elevator));
 
+// Button B - Level 2
+m_operatorController.button(2)
+    .whileTrue(new RunCommand(m_elevator::level2, m_elevator))
+    .onFalse(new InstantCommand(m_elevator::stop, m_elevator));
+
+// Button X - Level 3
+m_operatorController.button(3)
+    .whileTrue(new RunCommand(m_elevator::level3, m_elevator))
+    .onFalse(new InstantCommand(m_elevator::stop, m_elevator));    // Button-Y : Elevator Intake
+   // m_operatorController.button(4).onTrue(new InstantCommand(m_elevator::levelIntake)).onFalse(new InstantCommand(m_elevator::stop));
+    m_operatorController.button(7).onTrue(new InstantCommand(m_elevator::ResetEncoder));
     // This is moving the ground intake
     // Left bumper : Ground Intake
     m_operatorController.leftBumper().onTrue(new InstantCommand(m_groundIntake::Intake)).onFalse(new InstantCommand(m_groundIntake::Off));
     // Right bumper : Ground Intake Go to oven position
-    m_operatorController.rightBumper().onTrue(new InstantCommand(m_groundIntake::GoToOven)).onFalse(new InstantCommand(m_groundIntake::Off));
+    // m_operatorController.rightBumper().onTrue(new InstantCommand(m_groundIntake::GoToOven)).onFalse(new InstantCommand(m_groundIntake::Off));
 
     // Left joystick : Ground Intake Pivot Up
-    m_operatorController.axisGreaterThan(1, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotUp)).onFalse(new InstantCommand(m_groundIntake::Off));
+    m_operatorController.axisGreaterThan(1, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotUp)).onFalse(new InstantCommand(m_groundIntake::Off));
     // Left joystick : Ground Intake Pivot Down
-    m_operatorController.axisLessThan(1, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotDown)).onFalse(new InstantCommand(m_groundIntake::Off));
+    m_operatorController.axisLessThan(1, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotDown)).onFalse(new InstantCommand(m_groundIntake::Off));
     
 
     // This is moving the end effector
     // Left trigger : End Effector Intake
-    m_operatorController.leftTrigger(OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_endEffector::intake)).onFalse(new InstantCommand(m_endEffector::off));
+    m_operatorController.axisGreaterThan(2, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_endEffector::intake)).onFalse(new InstantCommand(m_endEffector::off));
     // Right trigger : End Effector Outake
-    m_operatorController.rightTrigger(OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_endEffector::outake)).onFalse(new InstantCommand(m_endEffector::off));
+    m_operatorController.axisGreaterThan(3, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_endEffector::outake)).onFalse(new InstantCommand(m_endEffector::off));
     
     m_driver.back().and(m_driver.y()).whileTrue(drivetrain.sysIdDynamic(Direction.kForward));
     m_driver.back().and(m_driver.x()).whileTrue(drivetrain.sysIdDynamic(Direction.kReverse));
@@ -145,8 +182,9 @@ public class RobotContainer {
    *
    * @return the command to run in autonomous
    */
-  //public Command getAutonomousCommand() {
-    // An example command will be run in autonomous
-    //return Autos.exampleAuto(m_exampleSubsystem);
-  //}
+  public Command getAutonomousCommand() {
+
+        System.out.println("getAutonomousCommand");
+        return autoChooser.getSelected();
+    }
 }

@@ -21,25 +21,25 @@ public final class Constants {
 
 
     //Elevator Constants
-    public static final int ELEVATOR_MOTOR_ID = 0;  
-    public static final int ELEVATOR_MOTOR_ID2 = 0;  
-    public static final int LEVEL_1_POSITION = 0;
-    public static final int LEVEL_2_POSITION = 0;
-    public static final int LEVEL_3_POSITION = 0;
-    public static final int ELEVATOR_ENCODER_ID = 0;
+    public static final int ELEVATOR_MOTOR_ID = 9; 
+    public static final int ELEVATOR_MOTOR_ID2 = 10;  
+    public static final double LEVEL_1_POSITION = 22.304199;
+    public static final double LEVEL_2_POSITION = 38.402832;
+    public static final double LEVEL_3_POSITION = 38.402832;
+    public static final int ELEVATOR_ENCODER_DIO_Port = 0;
     public static final double ELEVATOR_THRESHOLD = 0.0;
+    public static final double ELEVATOR_MAXIMUM_SAFE_POSITION = LEVEL_3_POSITION;
+    public static final double ELEVATOR_MINNIMUM_SAFE_POSITION = -11.331543;
     
     //Ground Intake Constants
-    public static final int PIVOT_ENCODER_ID = 0;
-    public static final int PIVOT_MOTOR_ID = 0;
+    public static final int PIVOT_MOTOR_ID = 11;
     public static final double PIVOT_SAFE_POSITION = 0.0;
-    public static final int INTAKE_MOTOR_ID = 0;
-    public static final int CANRANGE_ID = 0;
-    public static final int ROTATE_MOTOR_ID = 0;
-    public static final int ROTATOR_MOTOR_ENCODER_ID = 0;
+    public static final int INTAKE_MOTOR_ID = 18;
+    //public static final int CANRANGE_ID = 0;
+    //public static final int ROTATE_MOTOR_ID = 0;
 
     //End Effector Constants
-    public static final int END_EFFECTOR_MOTOR_ID = 0;
+    public static final int END_EFFECTOR_MOTOR_ID = 12;
 
     // Controller Constants
     public static final double JOYSTICK_DEADBAND = 0.2;

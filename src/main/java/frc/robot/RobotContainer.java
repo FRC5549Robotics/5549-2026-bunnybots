@@ -6,6 +6,9 @@ package frc.robot;
 
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.commands.Autos;
+import frc.robot.commands.Reload;
+import edu.wpi.first.math.kinematics.Odometry;
+import edu.wpi.first.wpilibj.PS4Controller.Button;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -17,6 +20,7 @@ import frc.robot.subsystems.elevator;
 import frc.robot.subsystems.groundIntake;
 import frc.robot.subsystems.EndEffector;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.commands.Reload;
 import frc.robot.generated.TunerConstants;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
@@ -56,15 +60,18 @@ public class RobotContainer {
     .withRotationalDeadband(MaxAngularRate * 0.1)
     .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
   private SendableChooser<Command> autoChooser;
+  
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
     // Configure the trigger bindings
     configureBindings();
 
+    
+
     NamedCommands.registerCommand("Level1", new InstantCommand(m_elevator::level1));
     NamedCommands.registerCommand("Level2", new InstantCommand(m_elevator::level2));
-    NamedCommands.registerCommand("Level3", new InstantCommand(m_elevator::level3));
+    NamedCommands.registerCommand("Outpost", new InstantCommand(m_elevator::outpost));
     //NamedCommands.registerCommand("LevelIntake", new InstantCommand(m_elevator::levelIntake));
     NamedCommands.registerCommand("IntakeEE", new InstantCommand(m_endEffector::intake));
     NamedCommands.registerCommand("OuttakeEE", new InstantCommand(m_endEffector::outake));
@@ -118,9 +125,15 @@ public class RobotContainer {
 
     // This is moving the elevator
     // Right joystick : Elevator Up
-    m_operatorController.axisGreaterThan(5, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goDown)).onFalse(new InstantCommand(m_elevator::stop));
+
+    //sequential command)
+    //m_operatorController.rightBumper().onTrue(new Reload(m_elevator, m_groundIntake, m_endEffector));
+
+    m_operatorController.rightBumper().onTrue(new InstantCommand(m_groundIntake::Outtake)).onFalse(new InstantCommand(m_groundIntake::Off));
+
+    m_operatorController.axisGreaterThan(1, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goDown)).onFalse(new InstantCommand(m_elevator::stop));
     // // Right joystick : Elevator Down
-    m_operatorController.axisLessThan(5, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goUp)).onFalse(new InstantCommand(m_elevator::stop));
+    m_operatorController.axisLessThan(1, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_elevator::goUp)).onFalse(new InstantCommand(m_elevator::stop));
 
     // This is moving the elevator
 // Button A - Level 1
@@ -135,7 +148,7 @@ m_operatorController.button(2)
 
 // Button X - Level 3
 m_operatorController.button(3)
-    .whileTrue(new RunCommand(m_elevator::level3, m_elevator))
+    .whileTrue(new RunCommand(m_elevator::outpost, m_elevator))
     .onFalse(new InstantCommand(m_elevator::stop, m_elevator));    // Button-Y : Elevator Intake
    // m_operatorController.button(4).onTrue(new InstantCommand(m_elevator::levelIntake)).onFalse(new InstantCommand(m_elevator::stop));
     m_operatorController.button(7).onTrue(new InstantCommand(m_elevator::ResetEncoder));
@@ -145,11 +158,25 @@ m_operatorController.button(3)
     // Right bumper : Ground Intake Go to oven position
     // m_operatorController.rightBumper().onTrue(new InstantCommand(m_groundIntake::GoToOven)).onFalse(new InstantCommand(m_groundIntake::Off));
 
-    // Left joystick : Ground Intake Pivot Up
-    m_operatorController.axisGreaterThan(1, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotUp)).onFalse(new InstantCommand(m_groundIntake::Off));
-    // Left joystick : Ground Intake Pivot Down
-    m_operatorController.axisLessThan(1, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotDown)).onFalse(new InstantCommand(m_groundIntake::Off));
+// Right Bumper - Reload
     
+
+
+
+    // Old code
+    // Left joystick : Ground Intake Pivot Up
+    // m_operatorController.axisLessThan(1, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new RunCommand(m_groundIntake::PivotUp)).onFalse(new InstantCommand(m_groundIntake::Off));
+    // // Left joystick : Ground Intake Pivot Down
+    // m_operatorController.axisGreaterThan(1, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new RunCommand(m_groundIntake::PivotDown)).onFalse(new InstantCommand(m_groundIntake::Off));
+    
+
+    m_operatorController.button(8).onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+
+
+    // Test code
+    m_operatorController.axisGreaterThan(5, OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotDown)).onFalse(new InstantCommand(m_groundIntake::Off));
+    // // Right joystick : Elevator Down
+    m_operatorController.axisLessThan(5, -OperatorConstants.JOYSTICK_DEADBAND).onTrue(new InstantCommand(m_groundIntake::PivotUp)).onFalse(new InstantCommand(m_groundIntake::Off));
 
     // This is moving the end effector
     // Left trigger : End Effector Intake
@@ -169,8 +196,8 @@ m_operatorController.button(3)
         drivetrain.setDefaultCommand(
             // Drivetrain will execute this command periodically
             drivetrain.applyRequest(() ->
-                drive.withVelocityX(-m_driver.getLeftY() * MaxSpeed) // Drive forward with negative Y (forward)
-                    .withVelocityY(-m_driver.getLeftX() * MaxSpeed) // Drive left with negative X (left)
+                drive.withVelocityX(m_driver.getLeftY() * MaxSpeed) // Drive forward with negative Y (forward)
+                    .withVelocityY(m_driver.getLeftX() * MaxSpeed) // Drive left with negative X (left)
                     .withRotationalRate(-m_driver.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
             )
         );

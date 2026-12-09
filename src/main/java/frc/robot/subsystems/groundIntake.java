@@ -49,22 +49,49 @@ public class groundIntake extends SubsystemBase {
     }
 
 
+    /**
+     * Raises the intake pivot if it is below the maximum safe position, otherwise stops the motor.
+     */
     public void PivotUp(){
-       
-        rotateMotor.set(0.3);
+        // Print in the terminal 'Pivot Up'
+        System.out.println("Pivot Up");
+        // If the intake encoders position is less than the maximum position:
+       if(intakeEncoder.get() > Constants.OperatorConstants.PIVOT_MAXIMUM_SAFE_POSITION ){
+        // rotate the motor at a negative amount to go upwards
+        rotateMotor.set(-0.35);
+       }
+       // If the encoders position is greater than the max, call the off command
+       else{
+        Off();
+       }
        
     }
 
+    // make a function that returns nothing calld PivotDown
     public void PivotDown(){
-
-        rotateMotor.set(-0.3);
+        // Print in the terminal 'Pivot Down'
+        System.out.println("Pivot Down");
+        // The encoders position is a higher number the lower it is
+        // If the intakes position is less than the pivots minimum safe position:
+        if(intakeEncoder.get() < Constants.OperatorConstants.PIVOT_MINIMUM_SAFE_POSITION){ 
+            // Make the motor rotate down
+        rotateMotor.set(0.35);
+        }
+        else{
+            Off();
+        }
        
     }
 
     public void Intake(){
         if(Carrots < 3){
-            intakeMotor.set(-0.2);
+            intakeMotor.set(-0.45);
         }
+    }
+
+    public void Outtake(){
+        intakeMotor.set(0.175);
+        
     }
 
     public void Off(){
@@ -96,8 +123,9 @@ public class groundIntake extends SubsystemBase {
     //         intakeMotor.set(0.0);
     //     }
     // }
-     //public void periodic(){
-    //        SmartDashboard.putNumber("Pivot Position", intakeEncoder.get());
-    //        System.out.println(intakeEncoder.get());
-    //    }
+    @Override
+    public void periodic(){
+           SmartDashboard.putNumber("Pivot Position", intakeEncoder.get());
+        //    System.out.println(intakeEncoder.get());
+       }
 }

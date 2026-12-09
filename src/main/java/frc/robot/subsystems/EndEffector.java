@@ -32,10 +32,10 @@
          }
             public void intake() {
                 if (m_elevator.getRightElevatorPosition() < (Constants.OperatorConstants.LEVEL_1_POSITION + 4)){
-                    endEffectorMotor.set(-0.1);
+                    endEffectorMotor.set(-0.2);
                 }
                else{
-                endEffectorMotor.set(-0.263);
+                endEffectorMotor.set(-0.263); //speed needed for scoring L3
                }
                 
             }

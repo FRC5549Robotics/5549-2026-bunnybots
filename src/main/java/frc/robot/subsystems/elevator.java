@@ -49,8 +49,8 @@ public class elevator extends SubsystemBase{
         public void goUp() {
             // Set both elevator motors to a positive speed
             if(getRightElevatorPosition() < Constants.OperatorConstants.ELEVATOR_MAXIMUM_SAFE_POSITION){
-            elevatorMotor.set(0.2);
-            elevatorMotor2.set(0.2);
+            elevatorMotor.set(0.1); //half speed for now swich back to 0.2 after elevator is fixed by build
+            elevatorMotor2.set(0.1); //half speed for now swich back to 0.2 after elevator is fixed by build
             }
             else{
                 stop();
@@ -61,8 +61,8 @@ public class elevator extends SubsystemBase{
         public void goDown() {
             // Set both elevator motors to a negative speed
             if(getRightElevatorPosition() > Constants.OperatorConstants.ELEVATOR_MINNIMUM_SAFE_POSITION){
-            elevatorMotor.set(-0.2);
-            elevatorMotor2.set(-0.2);
+            elevatorMotor.set(-0.1); //half speed for now swich back to 0.2 after elevator is fixed by build
+            elevatorMotor2.set(-0.1);//half speed for now swich back to 0.2 after elevator is fixed by build
             }
             else{
                 stop();
@@ -177,14 +177,14 @@ public class elevator extends SubsystemBase{
         }
 
         // Move the elevator to level 3
-        public void level3() {
+        public void outpost() {
             
                 // If the elevators position is less than/lower than our set poistion in constants
-                    if (getRightElevatorPosition() < (Constants.OperatorConstants.LEVEL_3_POSITION) ) {
+                    if (getRightElevatorPosition() < (Constants.OperatorConstants.OUTPOST_POSITION) ) {
                     // Call our previous function p
                     goUp();
                 // If the elevators position is greater than/higher than our set poistion in constants
-                } else if (getRightElevatorPosition() > (Constants.OperatorConstants.LEVEL_3_POSITION) && (Constants.OperatorConstants.LEVEL_3_POSITION+ 4) > getRightElevatorPosition()) {
+                } else if (getRightElevatorPosition() > (Constants.OperatorConstants.OUTPOST_POSITION) && (Constants.OperatorConstants.OUTPOST_POSITION+ 4) > getRightElevatorPosition()) {
                     // Call our previous function
                     stop();
                 // If the position is neither higher nor lower it is at the correct position so...
